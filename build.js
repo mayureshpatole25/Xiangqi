@@ -9,7 +9,7 @@ await copyFile('handheld/releases/Xiangqi-muOS-arm64.zip', output + '/Xiangqi-mu
 const html = await readFile('public/index.html', 'utf8');
 await writeFile('dist/game.html', html.replace('<head>', '<head>\n  <base href="/xiangqi/">'));
 for (const name of [
-  'site.css', 'demo.js', 'soldier.webp', 'board.webp',
+  'site.css', 'demo.js', 'soldier.webp', 'board.webp', 'horse.webp', 'cannon.webp',
   'profile.js', 'record.js', 'battle.js', 'armor.js', 'beasts.js', 'profile.css', 'impact.js', 'lens.js',
   'app.js', 'art.js', 'tutor.js', 'lesson.js', 'computer.js', 'figures.js', 'rules.js', 'scene.js',
   'sound.js', 'surfaces.js', 'words.js', 'style.css', 'icon.svg',

@@ -144,6 +144,9 @@ h1 img { width: 1.45em; height: auto; border-radius: 23%; box-shadow: 0 5px 10px
 .about { max-width: 504px; margin: auto; text-align: center; padding: clamp(85px, 12vw, 160px) 0; }
 h2 { font-size: clamp(20px, 2vw, 25px); font-weight: 400; line-height: 1.2; letter-spacing: -.025em; margin: 0 0 48px; }
 .about p { font-size: calc(clamp(22px, 2.55vw, 36px) - 1pt); line-height: 1.18; letter-spacing: -.01em; margin: 0 0 1.15em; text-wrap: balance; }
+.piece-pair, .piece-example { display: inline-block; }
+.piece-example { white-space: nowrap; }
+.piece-example img { width: 1.12em; height: 1.12em; vertical-align: -.19em; filter: drop-shadow(0 .055em .05em #48230738); }
 .about .actions { justify-content: center; padding-top: 12px; }
 .how { display: inline-flex; align-items: center; gap: 7px; color: #555551; font-size: 15px; min-height: 36px; }
 .how svg { width: 18px; height: 18px; }

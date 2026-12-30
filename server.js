@@ -17,6 +17,8 @@ const files = {
   '/demo.js': ['demo.js', 'text/javascript'],
   '/soldier.webp': ['soldier.webp', 'image/webp'],
   '/board.webp': ['board.webp', 'image/webp'],
+  '/horse.webp': ['horse.webp', 'image/webp'],
+  '/cannon.webp': ['cannon.webp', 'image/webp'],
   '/Xiangqi-muOS-arm64.zip': ['../handheld/releases/Xiangqi-muOS-arm64.zip', 'application/zip'],
   '/style.css': ['style.css', 'text/css'],
   '/sound.js': ['sound.js', 'text/javascript'],
