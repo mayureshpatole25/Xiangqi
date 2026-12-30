@@ -47,28 +47,36 @@
             <span>Download for <strong>muOS</strong></span>
           </a>
         </div>
+        <button class="how" aria-haspopup="dialog" aria-controls="guide">How to play</button>
       </div>
       <div class="demo">
         <div class="stage">
-          <img src="/xiangqi/board.webp" width="1200" height="1200" alt="A wooden Xiangqi board with two sets of carved pieces" fetchpriority="high">
+          <img src="/xiangqi/board.webp" width="1843" height="1843" alt="A wooden Xiangqi board with two sets of carved pieces" fetchpriority="high">
           <div id="board" role="grid" aria-label="Xiangqi practice board"></div>
         </div>
         <div class="controls" role="group" aria-label="Practice board settings" hidden>
-          <button data-theme="wood" aria-label="Wood" title="Wood" aria-pressed="true"></button>
-          <button data-theme="mono" aria-label="Monochrome" title="Monochrome" aria-pressed="false"></button>
-          <button data-theme="clay" aria-label="Clay" title="Clay" aria-pressed="false"></button>
-          <button data-theme="steel" aria-label="Steel" title="Steel" aria-pressed="false"></button>
-          <button id="pieces" aria-label="Traditional pieces" title="Traditional pieces" aria-pressed="false"><span lang="zh-Hant">象</span></button>
-          <button id="angle" aria-label="Overhead view" title="Overhead view" aria-pressed="false"></button>
-          <button id="reset" aria-label="Reset position" title="Reset position"></button>
+          <div class="choices" role="group" aria-label="Board style">
+            <button data-style="realistic" aria-pressed="true">Realistic</button>
+            <button data-style="flat" aria-pressed="false">Minimalist</button>
+            <button data-style="battle" aria-pressed="false">Battle</button>
+          </div>
+          <div class="choices" role="group" aria-label="Piece language">
+            <button data-language="zh" aria-pressed="false">Chinese</button>
+            <button data-language="en" aria-pressed="true">English</button>
+          </div>
+          <div class="tools">
+            <button id="angle" aria-label="Overhead view" title="Overhead view" aria-pressed="false"></button>
+            <button id="reset" aria-label="Reset position" title="Reset position"></button>
+          </div>
         </div>
       </div>
     </section>
     <section class="about">
-      <h2>Why Xiangqi exists</h2>
-      <p>I wanted a game of Chinese chess on my phone to feel like sitting across a wooden board from a friend.</p>
-      <p>Turn the board to see the other side. Take a piece and a little drawer slides out to catch it.</p>
-      <p>Share a board or send a friend a room code. If you’re learning, the tutor explains each move and shows you a reply.</p>
+      <h2>Why I made this version</h2>
+      <p>Xiangqi (<span lang="zh-Hant">象棋</span>) is Chinese chess. The game we play today took shape in China during the Southern Song dynasty.</p>
+      <p>I learnt Xiangqi from Bryan, Renee’s cousin. He taught me using the Chinese characters on the pieces, like <span lang="zh-Hant">馬</span> for horse and <span lang="zh-Hant">炮</span> for cannon.</p>
+      <p>I built this version with illustrated pieces so it’s easier to play if you don’t read Chinese.</p>
+      <p>You can also play with the traditional characters, just as Bryan taught me.</p>
       <p>Play in your browser or on an ARM64 handheld running muOS. Tested on the Anbernic RG35XX&nbsp;Pro.</p>
       <div class="actions">
         <a class="badge" href="/xiangqi/play">
@@ -80,16 +88,56 @@
           <span>Download for <strong>muOS</strong></span>
         </a>
       </div>
-      <details id="install">
-        <summary>Install on muOS</summary>
-        <ol>
-          <li>Unzip the download. Merge the <code>MUOS</code>, <code>ROMS</code> and <code>ports</code> folders into the root of your SD card. Keep your existing folders and saves.</li>
-          <li>Open <b>Explore Content → Xiangqi</b>. If prompted, choose <b>External - Ports</b> and the <b>Modern</b> controls.</li>
-          <li>Use B to confirm, A to go back and Start for settings.</li>
-        </ol>
-      </details>
+      <div class="help-links">
+        <button class="how" aria-haspopup="dialog" aria-controls="guide">How to play</button>
+        <details id="install">
+          <summary>Install on muOS</summary>
+          <ol>
+            <li>Unzip the download. Merge the <code>MUOS</code>, <code>ROMS</code> and <code>ports</code> folders into the root of your SD card. Keep your existing folders and saves.</li>
+            <li>Open <b>Explore Content → Xiangqi</b>. If prompted, choose <b>External - Ports</b> and the <b>Modern</b> controls.</li>
+            <li>Use B to confirm, A to go back and Start for settings.</li>
+          </ol>
+        </details>
+      </div>
     </section>
   </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="guide-inner">
+      <div class="guide-heading">
+        <h2 id="guide-title">How to play</h2>
+        <button aria-label="Close" autofocus>×</button>
+      </div>
+      <div class="guide-body">
+        <p>Two armies face each other across a river. You play first with the pieces at the bottom. The computer plays the other side on Medium.</p>
+        <p>Take turns moving one piece between intersections. Select a piece to see its legal moves. Land on an opposing piece to capture it.</p>
+        <a class="tutorial" href="https://www.youtube.com/watch?v=fxqnvOj7Zdk" target="_blank" rel="noopener noreferrer">
+          <svg aria-hidden="true" viewBox="0 0 24 18"><rect x="0" y="1" width="24" height="16" rx="5" fill="#d82621"/><path d="M10 5.5 16 9l-6 3.5Z" fill="white"/></svg>
+          Watch the tutorial on YouTube ↗
+        </a>
+        <h3>How to win</h3>
+        <p>Win by leaving your opponent with no legal move. That’s checkmate if their general is under attack, or stalemate if it’s safe. Both count as a win in Xiangqi.</p>
+        <p>You can’t leave your general in check. The generals can never face each other in the same column without a piece between them.</p>
+        <h3>How the pieces move</h3>
+        <p>Each palace is the 3 × 3 area marked with an X. The river is the gap across the middle of the board.</p>
+        <dl>
+          <dt data-piece="k">General <span lang="zh-Hant">帥 將</span></dt>
+          <dd>Moves one point horizontally or vertically inside the palace.</dd>
+          <dt data-piece="a">Advisor <span lang="zh-Hant">仕 士</span></dt>
+          <dd>Moves one point diagonally inside the palace.</dd>
+          <dt data-piece="e">Elephant <span lang="zh-Hant">相 象</span></dt>
+          <dd>Moves exactly two points diagonally. The midpoint must be empty. It can’t cross the river.</dd>
+          <dt data-piece="h">Horse <span lang="zh-Hant">傌 馬</span></dt>
+          <dd>Moves one point straight, then one diagonally outwards. A piece on the first point blocks the move.</dd>
+          <dt data-piece="r">Chariot <span lang="zh-Hant">俥 車</span></dt>
+          <dd>Moves any distance horizontally or vertically along a clear line.</dd>
+          <dt data-piece="c">Cannon <span lang="zh-Hant">炮 砲</span></dt>
+          <dd>Moves like a chariot. To capture, it must jump exactly one piece of either colour.</dd>
+          <dt data-piece="p">Soldier <span lang="zh-Hant">兵 卒</span></dt>
+          <dd>Moves one point forwards. After crossing the river it can also move one point sideways. It can’t retreat.</dd>
+        </dl>
+      </div>
+    </div>
+  </dialog>
   <footer>
     <a href="https://mayureshpatole.com/">© 2026 Mayuresh Patole</a>
     <a href="/xiangqi/play?set=battle">Battle set</a>

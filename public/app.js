@@ -31,7 +31,10 @@ try {
 } catch { /* Use default preferences. */ }
 
 let savedSet = prefs.boardStyle;
-if (new URL(location.href).searchParams.get('set') === 'battle') prefs.boardStyle = 'battle';
+let savedLanguage = prefs.language;
+const launch = new URLSearchParams(location.search);
+if (['realistic', 'flat', 'battle'].includes(launch.get('set'))) prefs.boardStyle = launch.get('set');
+if (['en', 'zh'].includes(launch.get('lang'))) prefs.language = launch.get('lang');
 let battleKit;
 const loadBattle = async () => { battleKit ??= await import('./battle.js'); };
 if (prefs.boardStyle === 'battle') {
@@ -239,7 +242,7 @@ function renderBoard(state = game(), fast = false) {
       ', ' + coordinate(index) + (destination ? ', ' + t('legal') : ''));
   });
   renderCoordinates();
-  scene.update({ state, coordinates: showCoordinates(), reversed: rotated(), selected, theme: prefs.theme, chinese: prefs.language === 'zh' && prefs.boardStyle !== 'battle', mode, fast,
+  scene.update({ state, coordinates: showCoordinates(), reversed: rotated(), selected, theme: prefs.theme, chinese: prefs.language === 'zh', mode, fast,
     kit: prefs.boardStyle === 'battle' ? battleKit : null });
   void showResult(state.winner);
 }
@@ -473,7 +476,7 @@ function applyPreferences() {
 
 function savePreferences() {
   applyPreferences();
-  store(localStorage, 'xiangqi-preferences', JSON.stringify({ ...prefs, boardStyle: savedSet, woodEdition: true }));
+  store(localStorage, 'xiangqi-preferences', JSON.stringify({ ...prefs, boardStyle: savedSet, language: savedLanguage, woodEdition: true }));
 }
 
 function stopComputer() {
@@ -827,8 +830,11 @@ all('[data-pref]').forEach(button => button.addEventListener('click', async () =
       if (revision !== choiceRevision) return;
     }
     savedSet = value;
+  }
+  if (pref === 'language') savedLanguage = value;
+  if (pref === 'boardStyle' || pref === 'language') {
     const url = new URL(location.href);
-    url.searchParams.delete('set');
+    url.searchParams.delete(pref === 'boardStyle' ? 'set' : 'lang');
     if (url.href !== location.href) history.replaceState(null, '', url);
   }
   prefs[pref] = value;
@@ -851,7 +857,7 @@ $('#appearance').addEventListener('click', () => {
   savePreferences();
 });
 $('#guide-button').addEventListener('click', () => {
-  if (scene.illustrate && (prefs.language === 'en' || prefs.boardStyle === 'battle')) {
+  if (scene.illustrate && prefs.language === 'en') {
     const types = Object.keys(t('names'));
     scene.illustrate(all('#guide-pieces .piece').map((target, i) => [types[i], target]));
   }

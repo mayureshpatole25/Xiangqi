@@ -39,11 +39,16 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
   board.prepend(canvas);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(25, 1, 1, 90);
+  // The case shadow extends well beyond the game's normal frame. Give it
+  // transparent space without moving the pieces or their pointer targets.
+  const overscan = preview ? 1.6 : 1;
+  const wideCamera = preview ? new THREE.PerspectiveCamera() : null;
+  if (preview) canvas.style.setProperty('--extent', overscan * 100 + '%');
   lightStudio(scene, renderer);
   const table = createTable(scene);
   const models = new Map();
   let studio, battle;
-  const baseKey = (piece, chinese) => piece.side + piece.type + (battle ? 'battle' : chinese);
+  const baseKey = (piece, chinese) => piece.side + piece.type + (chinese ? 'stone' : battle ? 'battle' : 'figure');
   const active = new Map();
   const shadow = shadeMap(false);
   const shadowGeo = new THREE.PlaneGeometry(2.36, 2.36).rotateX(-Math.PI / 2);
@@ -84,7 +89,7 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
   let w, h, bottomLimit;
 
   function orient(item) {
-    if (item.chinese) return;
+    if (item.chinese && !item.stone) return;
     if (item.battle) {
       const side = item.near ? 1 : -1;
       const yaw = { e: .51, h: .61, c: .25, r: .2 }[item.type] || .08;
@@ -95,17 +100,23 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
     item.model.rotation.y = angle ? azimuth + radians(item.near ? -angle : angle) : radians(-14);
   }
 
-  function newPiece(piece, chinese, reversed) {
+  function modelFor(piece, chinese) {
     const { side, type } = piece;
     const key = baseKey(piece, chinese);
     if (!models.has(key)) {
-      const model = battle ? battle.make(type, side) : chinese ? makeStone(type, side, table.pieces[side])
+      const model = chinese ? makeStone(type, side, table.pieces[side]) : battle ? battle.make(type, side)
         : makeFigure(type, table.pieces[side], table.dark);
       model.userData.height = new THREE.Box3().setFromObject(model).max.y;
       models.set(key, model);
     }
+    return models.get(key).clone();
+  }
+
+  function newPiece(piece, chinese, reversed) {
+    const { side, type } = piece;
+    const key = baseKey(piece, chinese);
     const group = new THREE.Group();
-    const model = models.get(key).clone();
+    const model = modelFor(piece, chinese);
     group.add(model);
     base.add(group);
     const contact = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
@@ -257,6 +268,22 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
     return Math.max(0, hi * travel - 125);
   }
 
+  // Traditional pieces stay legible on the Battle board. The two pieces in
+  // a capture reveal their figures as the camera closes in, then return to discs.
+  function revealFigure(piece) {
+    piece.stone = piece.model;
+    piece.model = modelFor(piece, false);
+    piece.group.add(piece.model);
+    orient(piece);
+  }
+
+  function restoreStone(piece) {
+    piece.model.removeFromParent();
+    piece.model = piece.stone;
+    piece.model.scale.setScalar(1);
+    piece.stone = null;
+  }
+
   function glide(item, to, victim, fast = false, computer = false, silent = false) {
     const { x, y, z } = item.group.position;
     const dx = visualX(to) - x;
@@ -282,6 +309,10 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
     if (battle && victim) {
       // Use the actual origin even if the gesture ended on the victim.
       const origin = item.group.userData.index;
+      if (item.chinese) {
+        revealFigure(item);
+        revealFigure(victim);
+      }
       motion.duel = battle.duel(item, victim, visualX(origin), visualZ(origin), visualX(to), visualZ(to));
       motion.start = performance.now();
       motion.duration = motion.duel.duration;
@@ -298,6 +329,10 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
     const { item, to, victim, done } = motion;
     if (motion.duel) {
       motion.duel.finish();
+      if (item.stone) {
+        restoreStone(item);
+        restoreStone(victim);
+      }
       board.classList.remove('attacking');
       orient(item);
       orient(victim);
@@ -350,6 +385,13 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
       // Even when the GPU warms up slowly, render the contact pose once.
       const tick = elapsed >= motion.pickup && !motion.contactShown ? motion.pickup : elapsed;
       if (tick === motion.pickup) motion.contactShown = true;
+      if (item.stone) {
+        const amount = smoothstep(Math.min(tick, duration - tick), 0, 300);
+        for (const piece of [item, victim]) {
+          piece.stone.scale.setScalar(Math.max(.001, 1 - amount));
+          piece.model.scale.setScalar(Math.max(.001, amount));
+        }
+      }
       motion.duel.tick(tick, place, camera, active, captured);
       if (elapsed >= duration) settle();
       return;
@@ -561,7 +603,13 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
     if (motion?.duel) {
       const shot = motion.duel.camera;
       battle.lens(scene, shot, shot.userData.distance, shot.userData.push);
-    } else renderer.render(scene,camera);
+    } else if (wideCamera) {
+      wideCamera.copy(camera, false);
+      const projection = wideCamera.projectionMatrix;
+      for (const i of [0, 5, 8, 9]) projection.elements[i] /= overscan;
+      wideCamera.projectionMatrixInverse.copy(projection).invert();
+      renderer.render(scene, wideCamera);
+    } else renderer.render(scene, camera);
     if (!frame && (cameraMotion || drawerMotion || motion)) frame = requestAnimationFrame(() => {
       frame = 0;
       draw();
@@ -585,7 +633,7 @@ export function createScene(board, cells, labels, { preview = false } = {}) {
       elevation = overhead ? top : normalAngle();
       cameraMotion = null;
     }
-    renderer.setSize(w, h, false);
+    renderer.setSize(w * overscan, h * overscan, false);
     frameBoard();
     positionTargets();
     draw();
