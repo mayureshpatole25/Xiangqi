@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-appearance="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141414">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Xiangqi</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./profile.css">
+  <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main><div id="board" class="board" role="grid" data-label="board"></div></main>
+  <aside id="tutor" data-label="tutor" hidden>
+    <div class="tutor-head">
+      <h2><span data-icon="tutor"></span><span data-word="tutor"></span></h2>
+      <button id="pattern"><span data-icon="book"></span><span data-word="pattern"></span></button>
+      <button id="expand-tutor" class="icon-button" data-icon="down" aria-expanded="false" aria-controls="chat"></button>
+    </div>
+    <div id="chat" role="log" aria-live="polite" tabindex="0" data-label="tutor"></div>
+    <div id="suggestions" role="group" data-label="suggestions"></div>
+    <form id="question">
+      <input id="ask" maxlength="400" data-label="ask" enterkeyhint="send" autocomplete="off" required>
+      <button type="submit" class="icon-button" data-icon="send" data-label="send" disabled></button>
+    </form>
+  </aside>
+  <div id="history-controls" role="group" data-label="history" hidden>
+    <button class="icon-button" id="undo" data-icon="undo" data-label="undo" disabled></button>
+    <button class="icon-button" id="redo" data-icon="redo" data-label="redo" disabled></button>
+  </div>
+  <div id="review-controls" hidden>
+    <button id="cancel-review" class="icon-button" data-icon="close" data-label="cancel"></button>
+    <span id="review-position" role="status"></span>
+    <button id="restore" class="icon-button" data-label="restore">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+    </button>
+  </div>
+  <button class="icon-button" id="settings-button" data-icon="settings" data-label="settings" aria-haspopup="dialog"></button>
+  <div id="status" class="sr-only" role="status"></div>
+  <div id="winner" aria-hidden="true" hidden></div>
+  <div id="turn" class="sr-only" aria-live="polite"></div>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title" data-word="settings"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div id="player-settings"></div>
+    <div class="setting play-options">
+      <div class="modes" role="group" data-label="mode">
+        <button data-mode="local" data-word="local" aria-pressed="true">Local</button>
+        <button data-mode="computer" data-word="computer">Computer</button>
+        <button data-mode="tutor" data-word="tutor">Tutor</button>
+        <button data-mode="online" data-word="online" aria-haspopup="dialog">Online</button>
+      </div>
+      <button id="difficulty" aria-haspopup="dialog" hidden></button>
+      <button id="room" aria-haspopup="dialog" hidden></button>
+    </div>
+    <div class="setting">
+      <h3><span data-icon="layers"></span><span data-word="boardStyle"></span></h3>
+      <div class="choices" role="group" data-label="boardStyle">
+        <button data-pref="boardStyle" data-value="realistic" data-word="realistic"></button>
+        <button data-pref="boardStyle" data-value="flat" data-word="flat"></button>
+        <button data-pref="boardStyle" data-value="battle" data-word="battle"></button>
+      </div>
+    </div>
+    <div class="setting">
+      <h3><span data-icon="globe"></span><span data-word="language"></span></h3>
+      <div class="choices" role="group" data-label="language">
+        <button data-pref="language" data-value="en">English</button>
+        <button data-pref="language" data-value="zh">繁體中文</button>
+      </div>
+    </div>
+    <div class="setting">
+      <h3><span data-icon="color"></span><span data-word="color"></span></h3>
+      <div class="swatches" role="group" data-label="color">
+        <button data-pref="theme" data-value="wood" data-label="wood"><span class="swatch wood"></span></button>
+        <button data-pref="theme" data-value="mono" data-label="mono"><span class="swatch mono"></span></button>
+        <button data-pref="theme" data-value="clay" data-label="clay"><span class="swatch clay"></span></button>
+        <button data-pref="theme" data-value="steel" data-label="steel"><span class="swatch steel"></span></button>
+      </div>
+    </div>
+    <div class="setting hint-setting">
+      <label for="hints"><span data-icon="hints"></span><span data-word="hints"></span></label>
+      <button id="hints" class="switch" role="switch" data-label="hints"><span></span></button>
+    </div>
+    <div class="setting hint-setting">
+      <label for="coordinates"><span data-icon="coordinates"></span><span data-word="coordinates"></span></label>
+      <button id="coordinates" class="switch" role="switch" data-label="coordinates"><span></span></button>
+    </div>
+    <div class="setting hint-setting">
+      <label for="history"><span data-icon="undo"></span><span data-word="history"></span></label>
+      <button id="history" class="switch" role="switch" data-label="history"><span></span></button>
+    </div>
+    <div class="setting hint-setting">
+      <label for="sound"><span data-icon="sound"></span><span data-word="sound"></span></label>
+      <button id="sound" class="switch" role="switch" data-label="sound"><span></span></button>
+    </div>
+    <div class="tools">
+      <div class="tool-group">
+        <button id="guide-button" class="icon-button" data-icon="book" data-label="guide"></button>
+        <button id="view" class="icon-button" data-icon="cube" data-label="view"></button>
+        <button id="reset" data-label="newGame" aria-haspopup="dialog"><span data-icon="reset"></span><span data-word="newGame"></span></button>
+      </div>
+      <button id="appearance" class="icon-button" data-label="lightMode" data-icon="sun"></button>
+    </div>
+  </dialog>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="dialog-heading"><h2 id="guide-title" data-word="guide"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div id="guide-pieces"></div>
+  </dialog>
+  <dialog id="difficulty-dialog" aria-labelledby="difficulty-title">
+    <div class="dialog-heading"><h2 id="difficulty-title" data-word="difficulty"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div class="choices" role="group" data-label="difficulty">
+      <button data-level="easy" data-word="easy"></button>
+      <button data-level="medium" data-word="medium"></button>
+      <button data-level="hard" data-word="hard"></button>
+    </div>
+  </dialog>
+  <dialog id="lobby" aria-labelledby="online-title">
+    <div class="dialog-heading"><h2 id="online-title" data-word="online"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div id="entry">
+      <button class="primary" id="find-match" data-online="match" data-word="quick"></button>
+      <button class="secondary" id="create-room" data-online="create" data-word="create"></button>
+      <form id="join-room">
+        <input id="room-code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="5" data-label="code">
+        <button class="secondary" type="submit" id="join-button" data-word="join"></button>
+      </form>
+    </div>
+    <div id="queue" hidden>
+      <strong data-word="search"></strong>
+      <button class="secondary" data-online="cancel" data-word="cancel"></button>
+    </div>
+    <div id="session" hidden>
+      <strong id="opponent" dir="auto" hidden></strong>
+      <div id="invitation">
+        <div class="share-code"><span data-word="code"></span><strong id="room-id"></strong></div>
+        <button class="primary" data-online="copy" id="copy-invite"><span data-icon="copy"></span><span data-word="copy"></span></button>
+      </div>
+      <button class="secondary" data-online="leave" id="leave-room" data-word="leave"></button>
+    </div>
+    <div id="lobby-status" role="status"></div>
+  </dialog>
+  <dialog id="offer" aria-labelledby="offer-title">
+    <div class="dialog-heading"><h2 id="offer-title"></h2></div>
+    <div class="confirm-actions">
+      <button id="decline" class="secondary" data-word="cancel"></button>
+      <button id="accept" class="primary"></button>
+    </div>
+  </dialog>
+  <dialog id="result-dialog" aria-labelledby="result-title">
+    <div class="dialog-heading"><h2 id="result-title"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div class="confirm-actions">
+      <button class="secondary close-dialog" data-word="viewBoard"></button>
+      <button id="next-game" class="primary" data-word="newGame"></button>
+    </div>
+  </dialog>
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <div class="dialog-heading"><h2 id="new-title" data-word="newGame"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div class="new-modes">
+      <button class="secondary" data-start="online" data-word="online"></button>
+      <button class="secondary" data-start="local" data-word="local"></button>
+      <button class="secondary" data-start="computer" data-word="computer"></button>
+      <button class="secondary" data-start="tutor" data-word="tutor"></button>
+    </div>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-heading"><h2 id="confirm-title"></h2><button class="icon-button close-dialog" data-icon="close" data-label="close"></button></div>
+    <div class="confirm-actions"><button class="secondary close-dialog" data-word="cancel"></button><button class="primary" id="confirm-action"></button></div>
+  </dialog>
+</body>
+</html>

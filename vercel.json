@@ -1,0 +1,76 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(.*)",
+      "missing": [
+        {
+          "type": "header",
+          "key": "x-xiangqi-site",
+          "value": "mayureshpatole"
+        }
+      ],
+      "status": 404
+    },
+    {
+      "src": "^/xiangqi$",
+      "dest": "/game.html",
+      "caseSensitive": true,
+      "has": [
+        {
+          "type": "query",
+          "key": "room"
+        }
+      ]
+    },
+    {
+      "src": "^/xiangqi$",
+      "dest": "/game.html",
+      "caseSensitive": true,
+      "has": [
+        {
+          "type": "query",
+          "key": "set"
+        }
+      ]
+    },
+    {
+      "src": "^/xiangqi$",
+      "dest": "/site.html",
+      "caseSensitive": true
+    },
+    {
+      "src": "^/xiangqi/play$",
+      "dest": "/game.html",
+      "caseSensitive": true
+    },
+    {
+      "src": "^/xiangqi/Xiangqi-muOS-arm64[.]zip$",
+      "headers": {
+        "Content-Disposition": "attachment; filename=\"Xiangqi-muOS-arm64.zip\""
+      },
+      "continue": true
+    },
+    {
+      "src": "^/xiangqi/api/tutor$",
+      "dest": "/api/tutor",
+      "caseSensitive": true
+    },
+    {
+      "src": "^/xiangqi/api/([a-z]+)$",
+      "dest": "/api/rooms?action=$1",
+      "caseSensitive": true
+    }
+  ]
+}
