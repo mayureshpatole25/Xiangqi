@@ -1,54 +1,114 @@
 import { coordinate, destinations, newGame, play } from './rules.js';
-import { icon } from './art.js';
+import { characters, createFlatScene, icon, pieceIcon } from './art.js';
+import { words } from './words.js';
 import { createScene } from './scene.js';
 import { setSound } from './sound.js';
 
-// Practice is a local two-player board. It never touches profiles, scores or rooms.
+const guide = document.querySelector('#guide');
+for (const entry of guide.querySelectorAll('[data-piece]')) {
+  entry.insertAdjacentHTML('afterbegin', pieceIcon(entry.dataset.piece));
+}
+for (const trigger of document.querySelectorAll('.how')) {
+  trigger.insertAdjacentHTML('afterbegin', icon('book'));
+  trigger.addEventListener('click', () => {
+    guide.showModal();
+    guide.scrollTop = 0;
+  });
+}
+guide.querySelector('button').innerHTML = icon('close');
+guide.querySelector('button').addEventListener('click', () => guide.close());
+guide.addEventListener('click', event => {
+  if (event.target !== guide) return;
+  const bounds = guide.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) guide.close();
+});
+
+// Practice is a local game against the computer. It never touches profiles, scores or rooms.
 setSound(false);
 const board = document.querySelector('#board');
 const cells = Array.from({ length: 90 }, () => document.createElement('button'));
-const scene = createScene(board, cells, [], { preview: true });
-if (scene) practice();
-else board.remove();
+const realistic = createScene(board, cells, [], { preview: true });
+practice();
 
 function practice() {
   const controls = document.querySelector('.controls');
   const status = document.querySelector('.status');
-  const pieces = document.querySelector('#pieces');
+  const playLinks = document.querySelectorAll('a[href="/xiangqi/play"]');
   const angle = document.querySelector('#angle');
   const reset = document.querySelector('#reset');
-  const names = { r: 'chariot', h: 'horse', e: 'elephant', a: 'advisor', k: 'general', c: 'cannon', p: 'soldier' };
-  const side = { white: 'White', black: 'Black' };
   let state = newGame();
-  let theme = 'wood';
-  let chinese = false;
+  let style = realistic ? 'realistic' : 'flat';
+  let language = 'en';
+  let scene, battleKit;
+  let requestedStyle = style;
+  const flat = createFlatScene(board, cells, (type, side) => {
+    const symbol = language === 'zh' ? '<span class="glyph">' + characters[side][type] + '</span>' : pieceIcon(type);
+    return '<span class="piece ' + side + '">' + symbol + '</span>';
+  });
   let selected = null;
   let pointer;
-  let opening;
+  let opponent;
 
   function render() {
     const turn = state.winner ?? state.turn;
+    const chinese = language === 'zh';
+    const text = words[language];
+    board.lang = status.lang = chinese ? 'zh-Hant' : 'en';
+    board.setAttribute('aria-label', text.board);
     status.dataset.side = turn;
-    status.textContent = side[turn] + (state.winner ? ' wins' : state.check ? ' in check' : ' to move');
+    status.textContent = state.winner ? (state.winner === 'white' ? text.won : text.lost)
+      : turn === 'black' ? text.thinking
+      : text.yourTurn + ' · ' + (state.check ? text.check : text.medium);
     const targets = selected === null ? [] : destinations(state.board, state.turn, selected);
     cells.forEach((cell, i) => {
       const piece = state.board[i];
-      cell.classList.toggle('available', !state.winner && piece?.side === state.turn);
+      cell.classList.toggle('available', !state.winner && state.turn === 'white' && piece?.side === 'white');
       cell.classList.toggle('target', targets.includes(i));
       cell.classList.toggle('capture', !!piece && targets.includes(i));
       cell.setAttribute('aria-selected', selected === i);
-      cell.setAttribute('aria-label', coordinate(i) + (piece ? ', ' + side[piece.side] + ' ' + names[piece.type] : ''));
+      const name = piece && (chinese ? characters[piece.side][piece.type] : text.names[piece.type]);
+      cell.setAttribute('aria-label', coordinate(i) + (piece ? ', ' + text[piece.side] + ' ' + name : ''));
     });
-    scene.update({ state, selected, theme, chinese, mode: 'local', coordinates: false, reversed: false });
+    scene.update({ state, selected, theme: 'wood', chinese, mode: 'computer', coordinates: false,
+      reversed: false, kit: style === 'battle' ? battleKit : null });
+  }
+
+  function computerTurn() {
+    const position = state;
+    const reply = async move => {
+      if (position !== state) return;
+      opponent?.terminate();
+      opponent = null;
+      await scene.whenSettled();
+      await new Promise(resolve => setTimeout(resolve, 320));
+      if (position !== state) return; // Reset during a move or a Battle capture.
+      const next = move && play(position, move.from, move.to);
+      if (!next) {
+        status.textContent = language === 'zh' ? '電腦無法回應，請重設棋局。' : 'Computer unavailable. Reset to try again.';
+        return;
+      }
+      state = next;
+      render();
+    };
+    try {
+      opponent = new Worker(new URL('./computer.js', import.meta.url), { type: 'module' });
+      opponent.onmessage = event => reply(event.data);
+      opponent.onerror = () => reply(null);
+      opponent.postMessage({ board: position.board, turn: 'black', difficulty: 'medium' });
+    } catch {
+      void reply(null);
+    }
   }
 
   function choose(i) {
-    if (state.winner) return;
+    if (state.winner || state.turn !== 'white' || scene.attacking?.()) return;
     const next = selected === null ? null : play(state, selected, i);
     const own = state.board[i]?.side === state.turn;
     selected = own && selected !== i ? i : null;
     if (next) state = next;
     render();
+    if (next && !next.winner) computerTurn();
   }
 
   for (let i = 0; i < 90; i += 9) {
@@ -60,8 +120,9 @@ function practice() {
   cells.forEach((cell, i) => {
     cell.tabIndex = i === 64 ? 0 : -1;
     cell.setAttribute('role', 'gridcell');
+    cell.className = 'intersection';
+    cell.dataset.visual = i;
     cell.addEventListener('focus', () => {
-      clearTimeout(opening);
       board.querySelector('[tabindex="0"]').tabIndex = -1;
       cell.tabIndex = 0;
     });
@@ -78,8 +139,7 @@ function practice() {
   });
 
   board.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    clearTimeout(opening);
+    if (!event.isPrimary || event.button !== 0 || scene.attacking?.()) return;
     const { clientX: x, clientY: y, pointerId: id } = event;
     pointer = { id, x, y, index: scene.hit(x, y) };
     board.setPointerCapture(id);
@@ -90,6 +150,7 @@ function practice() {
     const dy = event.clientY - pointer.y;
     if (!pointer.drag && Math.hypot(dx, dy) < 5) return;
     pointer.drag = true;
+    if (scene === flat) return;
     scene.orbit(dx, dy);
     angle.setAttribute('aria-pressed', false);
     pointer.x = event.clientX;
@@ -102,47 +163,64 @@ function practice() {
   });
   board.addEventListener('pointercancel', () => { pointer = null; });
 
+  function applyChoices() {
+    const next = style === 'flat' ? flat : realistic;
+    if (next !== scene) {
+      pointer = null;
+      scene?.hide();
+      scene = next;
+      scene.show();
+    }
+    for (const option of controls.querySelectorAll('[data-style], [data-language]')) {
+      const { style: set, language: lang } = option.dataset;
+      option.setAttribute('aria-pressed', set === style || lang === language);
+      option.disabled = !realistic && !!set && set !== 'flat';
+    }
+    angle.disabled = scene === flat;
+    render();
+  }
+
   angle.innerHTML = icon('cube');
   reset.innerHTML = icon('reset');
-  controls.addEventListener('click', event => {
-    clearTimeout(opening);
+  controls.addEventListener('click', async event => {
     const button = event.target.closest('button');
+    if (!button) return;
     if (button === reset) {
+      opponent?.terminate();
+      opponent = null;
       state = newGame();
       selected = null;
-    } else if (button === pieces) {
-      chinese = !chinese;
-      pieces.setAttribute('aria-pressed', chinese);
-    } else if (button === angle) {
+      render();
+      return;
+    }
+    if (button === angle) {
       angle.setAttribute('aria-pressed', scene.view());
       return;
-    } else if (button?.dataset.theme) {
-      theme = button.dataset.theme;
-      for (const option of controls.querySelectorAll('[data-theme]')) {
-        option.setAttribute('aria-pressed', option === button);
+    }
+    if (button.dataset.style) {
+      requestedStyle = button.dataset.style;
+      if (requestedStyle === 'battle' && !battleKit) {
+        button.setAttribute('aria-busy', 'true');
+        try {
+          battleKit = await import('./battle.js');
+        } catch {
+          if (requestedStyle === 'battle') status.textContent = words[language].network;
+          return;
+        } finally {
+          button.removeAttribute('aria-busy');
+        }
+        if (requestedStyle !== 'battle') return;
       }
-    } else return;
-    render();
+      style = requestedStyle;
+    } else if (button.dataset.language) {
+      language = button.dataset.language;
+    }
+    applyChoices();
+    // Carry an explicit choice into play without replacing the player's saved defaults.
+    for (const link of playLinks) link.href = '/xiangqi/play?set=' + style + '&lang=' + language;
   });
 
-  scene.show();
-  render();
-  new ResizeObserver((_, observer) => {
-    if (!board.querySelector('canvas').width) return;
-    observer.disconnect();
-    document.querySelector('.stage img').hidden = true;
-    controls.hidden = false;
-  }).observe(board);
-
-  // Play a central cannon opening and the horse's reply once, unless interrupted.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    opening = setTimeout(() => {
-      state = play(state, 64, 67);
-      render();
-      opening = setTimeout(() => {
-        state = play(state, 1, 20);
-        render();
-      }, 1500);
-    }, 1600);
-  }
+  applyChoices();
+  document.querySelector('.stage img').hidden = true;
+  controls.hidden = false;
 }

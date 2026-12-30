@@ -6,6 +6,8 @@ Chinese chess for the web and ARM64 handhelds running muOS. Play across the same
 
 <img src="public/board.webp" width="480" alt="The opening Xiangqi position on a wooden board">
 
+The website opens on **Realistic** with pictorial pieces. Switch to **Minimalist** for a flat board or **Battle** for animated captures. **Chinese** uses traditional characters in every style. **English** shows figures or icons. Play against the Medium computer on the practice board. You move first and can switch styles or languages without losing your position. **How to play** explains how to win and how each piece moves, with a video tutorial. Choosing **Play on the Web** carries your selections into the game without changing your saved defaults.
+
 The handheld release is a native Linux ARM64 port for muOS at 640 × 480, tested on the Anbernic RG35XX Pro. It includes the shared rules, offline tutor and online rooms. The browser game adds a rotatable 3D board, Battle set and optional tutor chat.
 
 ## Files
